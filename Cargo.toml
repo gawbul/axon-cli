@@ -1,0 +1,30 @@
+[package]
+name = "axon-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "axon"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.0", features = ["derive"] }
+tokio = { version = "1.50.0", features = ["full"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+anyhow = "1.0.102"
+thiserror = "2.0.18"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+rig-core = { version = "0.33.0", features = ["derive"] }
+ratatui = "0.29.0"
+crossterm = { version = "0.28.1", features = ["event-stream"] }
+tui-textarea = "0.7.0"
+tokio-stream = "0.1"
+futures = "0.3"
+ignore = "0.4.25"
+directories = "6.0.0"
+tracing-appender = "0.2"
+
+[dev-dependencies]
+tempfile = "3.27.0"
