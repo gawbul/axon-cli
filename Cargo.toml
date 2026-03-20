@@ -27,5 +27,8 @@ directories = "6.0.0"
 tracing-appender = "0.2"
 pulldown-cmark = "0.13"
 
+[package.metadata.cargo-machete]
+ignored = ["futures", "rig-core"]
+
 [dev-dependencies]
 tempfile = "3.27.0"
