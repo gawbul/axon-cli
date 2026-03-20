@@ -1,6 +1,10 @@
 [tools]
 rust = "1.92.0"
 cargo-binstall = "latest"
+hk = "latest"
+pkl = "latest"
+taplo = "latest"
+markdownlint-cli2 = "latest"
 
 [tools."cargo:cargo-nextest"]
 version = "latest"
@@ -73,11 +77,33 @@ description = "Run a one-shot task"
 usage = 'arg "prompt" help="The task prompt to execute"'
 run = 'cargo run -- run -t "{{arg(name="prompt")}}"'
 
+# ── Hooks (hk) ──────────────────────────────────────────────────────
+
+[tasks."hk:check"]
+description = "Run all hk linter checks"
+run = "hk check"
+
+[tasks."hk:fix"]
+description = "Auto-fix all fixable issues via hk"
+run = "hk fix"
+
+[tasks."hk:install"]
+description = "Install git hooks via hk"
+run = "hk install"
+
+[tasks."hk:validate"]
+description = "Validate hk.pkl configuration"
+run = "hk validate"
+
 # ── CI / Combined ───────────────────────────────────────────────────
 
 [tasks.check]
-description = "Run all checks (fmt, lint, test, audit)"
-depends = ["fmt:check", "lint", "test", "audit"]
+description = "Run all checks (fmt, lint, test, audit, hk)"
+depends = ["fmt:check", "lint", "test", "audit", "hk:check"]
+
+[tasks.fix]
+description = "Auto-fix all (fmt + hk fix)"
+depends = ["fmt", "hk:fix"]
 
 [tasks.clean]
 description = "Remove build artifacts"
