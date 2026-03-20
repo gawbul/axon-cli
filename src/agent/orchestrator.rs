@@ -1,14 +1,14 @@
-use std::path::PathBuf;
-use rig::providers::anthropic;
+use crate::agent::context::ProjectContext;
+use crate::agent::tui::app::Action;
+use crate::tools::file::{ListDirectory, ReadFile, WriteFile};
+use crate::tools::shell::ExecuteCommand;
 use rig::agent::Agent;
 use rig::client::CompletionClient;
 use rig::completion::Chat;
 use rig::completion::message::Message;
-use crate::agent::context::ProjectContext;
-use crate::tools::file::{ReadFile, WriteFile, ListDirectory};
-use crate::tools::shell::ExecuteCommand;
-use crate::agent::tui::app::Action;
-use tokio::sync::{mpsc, Mutex};
+use rig::providers::anthropic;
+use std::path::PathBuf;
+use tokio::sync::{Mutex, mpsc};
 
 pub struct Orchestrator {
     agent: Agent<anthropic::completion::CompletionModel>,
@@ -19,7 +19,11 @@ impl Orchestrator {
     pub fn new() -> anyhow::Result<Self> {
         let settings = crate::config::Settings::load();
 
-        let model_name = settings.model.as_deref().unwrap_or("claude-sonnet-4-6").to_string();
+        let model_name = settings
+            .model
+            .as_deref()
+            .unwrap_or("claude-sonnet-4-6")
+            .to_string();
         let workspace_dir = settings
             .workspace_dir
             .as_deref()
@@ -30,10 +34,12 @@ impl Orchestrator {
             .ok()
             .or(settings.anthropic_api_key)
             .ok_or_else(|| {
-                anyhow::anyhow!("ANTHROPIC_API_KEY is not set. Please set it via:\n\
+                anyhow::anyhow!(
+                    "ANTHROPIC_API_KEY is not set. Please set it via:\n\
                 - Environment variable: ANTHROPIC_API_KEY\n\
                 - Local settings: .axon/settings.json\n\
-                - Global settings: ~/.axon/settings.json")
+                - Global settings: ~/.axon/settings.json"
+                )
             })?;
 
         let client = anthropic::Client::new(&api_key)?;
@@ -58,11 +64,18 @@ impl Orchestrator {
             context.os, context.arch, context.current_dir, files_list, truncation_note
         );
 
-        let agent = client.agent(&model_name)
+        let agent = client
+            .agent(&model_name)
             .preamble(&preamble)
-            .tool(ReadFile { workspace_dir: workspace_dir.clone() })
-            .tool(WriteFile { workspace_dir: workspace_dir.clone() })
-            .tool(ListDirectory { workspace_dir: workspace_dir.clone() })
+            .tool(ReadFile {
+                workspace_dir: workspace_dir.clone(),
+            })
+            .tool(WriteFile {
+                workspace_dir: workspace_dir.clone(),
+            })
+            .tool(ListDirectory {
+                workspace_dir: workspace_dir.clone(),
+            })
             .tool(ExecuteCommand { workspace_dir })
             .build();
 
@@ -72,9 +85,14 @@ impl Orchestrator {
         })
     }
 
-    pub async fn run_task(&self, task: &str, tx: Option<mpsc::UnboundedSender<Action>>) -> anyhow::Result<String> {
+    pub async fn run_task(
+        &self,
+        task: &str,
+        tx: Option<mpsc::UnboundedSender<Action>>,
+    ) -> anyhow::Result<String> {
         if let Some(ref tx) = tx {
-            tx.send(Action::SetStatus("Axon is thinking...".to_string())).ok();
+            tx.send(Action::SetStatus("Axon is thinking...".to_string()))
+                .ok();
         }
 
         let history_snapshot = {
@@ -102,5 +120,7 @@ impl Orchestrator {
 #[allow(dead_code)]
 const _: () = {
     fn assert_send_sync<T: Send + Sync>() {}
-    fn _check() { assert_send_sync::<Orchestrator>(); }
+    fn _check() {
+        assert_send_sync::<Orchestrator>();
+    }
 };

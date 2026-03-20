@@ -1,6 +1,6 @@
-use std::path::Path;
 use ignore::WalkBuilder;
 use serde::Serialize;
+use std::path::Path;
 
 const MAX_FILES: usize = 200;
 

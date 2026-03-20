@@ -1,9 +1,9 @@
-use std::path::PathBuf;
-use tokio::process::Command;
-use rig::tool::Tool;
 use rig::completion::ToolDefinition;
+use rig::tool::Tool;
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 use thiserror::Error;
+use tokio::process::Command;
 
 #[derive(Error, Debug, Serialize, Deserialize)]
 pub enum ShellError {
@@ -32,7 +32,9 @@ impl Tool for ExecuteCommand {
     async fn definition(&self, _prompt: String) -> ToolDefinition {
         ToolDefinition {
             name: Self::NAME.to_string(),
-            description: "Executes a shell command and returns its output (stdout and stderr combined).".to_string(),
+            description:
+                "Executes a shell command and returns its output (stdout and stderr combined)."
+                    .to_string(),
             parameters: serde_json::json!({
                 "type": "object",
                 "properties": {

@@ -1,11 +1,12 @@
+use crate::agent::tui::app::{App, MessageRole};
+use crate::agent::tui::markdown::{MdColors, markdown_to_lines};
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Padding, Paragraph, Wrap},
-    Frame,
 };
-use crate::agent::tui::app::{App, MessageRole};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -55,7 +56,7 @@ pub fn render(f: &mut Frame, app: &mut App) {
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(1), // Header
-            Constraint::Min(1),   // Content (welcome or messages)
+            Constraint::Min(1),    // Content (welcome or messages)
             Constraint::Length(3), // Input
             Constraint::Length(1), // Footer
         ])
@@ -77,7 +78,10 @@ fn render_header(f: &mut Frame, area: Rect, t: &Theme) {
     let fill_width = (area.width as usize).saturating_sub(12 + VERSION.len()) / 2;
     let header = Paragraph::new(Line::from(vec![
         Span::styled("─── ", Style::default().fg(t.dim)),
-        Span::styled("Axon", Style::default().fg(t.accent).add_modifier(Modifier::BOLD)),
+        Span::styled(
+            "Axon",
+            Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
+        ),
         Span::styled(format!(" v{VERSION}"), Style::default().fg(t.dim)),
         Span::styled(" ─".repeat(fill_width), Style::default().fg(t.border)),
     ]))
@@ -88,10 +92,7 @@ fn render_header(f: &mut Frame, area: Rect, t: &Theme) {
 fn render_welcome(f: &mut Frame, area: Rect, t: &Theme) {
     let chunks = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Percentage(55),
-            Constraint::Percentage(45),
-        ])
+        .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
         .margin(1)
         .split(area);
 
@@ -116,7 +117,10 @@ fn render_welcome(f: &mut Frame, area: Rect, t: &Theme) {
     left_lines.push(Line::from(""));
     left_lines.push(Line::from(vec![
         Span::styled("  Welcome to ", Style::default().fg(t.fg)),
-        Span::styled("Axon", Style::default().fg(t.accent).add_modifier(Modifier::BOLD)),
+        Span::styled(
+            "Axon",
+            Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
+        ),
         Span::styled("!", Style::default().fg(t.fg)),
     ]));
     left_lines.push(Line::from(""));
@@ -187,23 +191,41 @@ fn render_messages(f: &mut Frame, app: &mut App, area: Rect, t: &Theme) {
         match msg.role {
             MessageRole::User => {
                 lines.push(Line::from(vec![
-                    Span::styled("❯ ", Style::default().fg(t.user).add_modifier(Modifier::BOLD)),
-                    Span::styled(&msg.content, Style::default().fg(t.fg).add_modifier(Modifier::BOLD)),
+                    Span::styled(
+                        "❯ ",
+                        Style::default().fg(t.user).add_modifier(Modifier::BOLD),
+                    ),
+                    Span::styled(
+                        &msg.content,
+                        Style::default().fg(t.fg).add_modifier(Modifier::BOLD),
+                    ),
                 ]));
             }
             MessageRole::Agent => {
                 lines.push(Line::from(vec![
                     Span::styled("● ", Style::default().fg(t.agent)),
-                    Span::styled("Axon", Style::default().fg(t.agent).add_modifier(Modifier::BOLD)),
+                    Span::styled(
+                        "Axon",
+                        Style::default().fg(t.agent).add_modifier(Modifier::BOLD),
+                    ),
                 ]));
-                for content_line in msg.content.lines() {
-                    lines.push(style_markdown_line(content_line, t));
-                }
+                let md_colors = MdColors {
+                    fg: t.fg,
+                    dim: t.dim,
+                    accent: t.accent,
+                    code_fg: Color::Rgb(230, 180, 80),
+                    link: t.accent,
+                };
+                let md_lines = markdown_to_lines(&msg.content, &md_colors, 2);
+                lines.extend(md_lines);
             }
             MessageRole::System => {
                 lines.push(Line::from(vec![
                     Span::styled("ℹ ", Style::default().fg(t.dim)),
-                    Span::styled(&msg.content, Style::default().fg(t.dim).add_modifier(Modifier::ITALIC)),
+                    Span::styled(
+                        &msg.content,
+                        Style::default().fg(t.dim).add_modifier(Modifier::ITALIC),
+                    ),
                 ]));
             }
             MessageRole::Error => {
@@ -229,36 +251,6 @@ fn render_messages(f: &mut Frame, app: &mut App, area: Rect, t: &Theme) {
     f.render_widget(paragraph, content_area);
 }
 
-fn style_markdown_line(line: &str, t: &Theme) -> Line<'static> {
-    let trimmed = line.trim_start();
-    let indent = line.len() - trimmed.len();
-    let pad = " ".repeat(indent + 2);
-
-    if let Some(header) = trimmed.strip_prefix("# ") {
-        Line::from(vec![
-            Span::raw(pad),
-            Span::styled(header.to_string(), Style::default().fg(t.accent).add_modifier(Modifier::BOLD)),
-        ])
-    } else if let Some(header) = trimmed.strip_prefix("## ") {
-        Line::from(vec![
-            Span::raw(pad),
-            Span::styled(header.to_string(), Style::default().fg(t.accent).add_modifier(Modifier::BOLD)),
-        ])
-    } else if let Some(item) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
-        Line::from(vec![
-            Span::raw(pad),
-            Span::styled("• ", Style::default().fg(t.dim)),
-            Span::styled(item.to_string(), Style::default().fg(t.fg)),
-        ])
-    } else if trimmed.starts_with("```") {
-        Line::from(Span::styled(format!("{pad}{trimmed}"), Style::default().fg(t.dim)))
-    } else if trimmed.is_empty() {
-        Line::from("")
-    } else {
-        Line::from(Span::styled(format!("{pad}{trimmed}"), Style::default().fg(t.fg)))
-    }
-}
-
 fn render_input(f: &mut Frame, app: &mut App, area: Rect, t: &Theme) {
     let border_color = match app.status.as_str() {
         "Ready" => t.border,
@@ -274,7 +266,8 @@ fn render_input(f: &mut Frame, app: &mut App, area: Rect, t: &Theme) {
 
     app.input.set_block(input_block);
     app.input.set_cursor_line_style(Style::default().bg(t.bg));
-    app.input.set_style(Style::default().bg(t.bg).fg(Color::Rgb(220, 220, 230)));
+    app.input
+        .set_style(Style::default().bg(t.bg).fg(Color::Rgb(220, 220, 230)));
     f.render_widget(&app.input, area);
 }
 
@@ -292,7 +285,10 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 
     let spacer_width = (area.width as usize).saturating_sub(40);
     let footer = Paragraph::new(Line::from(vec![
-        Span::styled(format!(" {indicator} "), Style::default().fg(indicator_color)),
+        Span::styled(
+            format!(" {indicator} "),
+            Style::default().fg(indicator_color),
+        ),
         Span::styled(status_text, Style::default().fg(t.dim)),
         Span::styled("  │  ", Style::default().fg(t.border)),
         Span::styled("/exit to quit", Style::default().fg(t.dim)),

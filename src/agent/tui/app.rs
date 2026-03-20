@@ -1,5 +1,5 @@
-use tui_textarea::TextArea;
 use ratatui::style::Style;
+use tui_textarea::TextArea;
 
 #[derive(Clone, Debug)]
 pub enum MessageRole {
@@ -75,10 +75,13 @@ impl App {
     }
 
     pub fn total_content_height(&self) -> u16 {
-        self.messages.iter().map(|m| {
-            let content_lines = m.content.lines().count().max(1) as u16;
-            // 1 for role line + content lines + 1 blank separator
-            1 + content_lines + 1
-        }).sum()
+        self.messages
+            .iter()
+            .map(|m| {
+                let content_lines = m.content.lines().count().max(1) as u16;
+                // 1 for role line + content lines + 1 blank separator
+                1 + content_lines + 1
+            })
+            .sum()
     }
 }

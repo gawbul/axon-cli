@@ -80,7 +80,11 @@ mod tests {
 
         let result = validate_path(workspace, "test.txt");
         assert!(result.is_ok());
-        assert!(result.unwrap().starts_with(workspace.canonicalize().unwrap()));
+        assert!(
+            result
+                .unwrap()
+                .starts_with(workspace.canonicalize().unwrap())
+        );
     }
 
     #[test]

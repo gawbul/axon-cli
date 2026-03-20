@@ -1,17 +1,18 @@
 pub mod app;
+mod markdown;
 pub mod ui;
 
-use std::sync::Arc;
+use crate::agent::orchestrator::Orchestrator;
+use crate::agent::tui::app::{Action, App, MessageRole};
 use crossterm::{
-    event::{Event, KeyCode, KeyModifiers, EventStream},
+    event::{Event, EventStream, KeyCode, KeyModifiers},
     execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use ratatui::{backend::CrosstermBackend, Terminal};
+use ratatui::{Terminal, backend::CrosstermBackend};
+use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_stream::StreamExt;
-use crate::agent::orchestrator::Orchestrator;
-use crate::agent::tui::app::{App, Action, MessageRole};
 
 pub async fn run(orchestrator: Arc<Orchestrator>) -> anyhow::Result<()> {
     enable_raw_mode()?;

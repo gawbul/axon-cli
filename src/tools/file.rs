@@ -1,9 +1,9 @@
-use std::path::PathBuf;
-use rig::tool::Tool;
-use rig::completion::ToolDefinition;
-use serde::{Deserialize, Serialize};
-use thiserror::Error;
 use crate::tools::sandbox;
+use rig::completion::ToolDefinition;
+use rig::tool::Tool;
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use thiserror::Error;
 
 #[derive(Error, Debug, Serialize, Deserialize)]
 pub enum FileError {
@@ -49,8 +49,8 @@ impl Tool for ReadFile {
     }
 
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
-        let path = sandbox::validate_path(&self.workspace_dir, &args.path)
-            .map_err(FileError::Io)?;
+        let path =
+            sandbox::validate_path(&self.workspace_dir, &args.path).map_err(FileError::Io)?;
         tokio::fs::read_to_string(&path)
             .await
             .map_err(|e| FileError::Io(e.to_string()))
@@ -81,7 +81,9 @@ impl Tool for WriteFile {
     async fn definition(&self, _prompt: String) -> ToolDefinition {
         ToolDefinition {
             name: Self::NAME.to_string(),
-            description: "Writes content to a file at the specified path, overwriting if it exists.".to_string(),
+            description:
+                "Writes content to a file at the specified path, overwriting if it exists."
+                    .to_string(),
             parameters: serde_json::json!({
                 "type": "object",
                 "properties": {
@@ -137,14 +139,18 @@ impl Tool for ListDirectory {
     }
 
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
-        let path = sandbox::validate_path(&self.workspace_dir, &args.path)
-            .map_err(FileError::Io)?;
+        let path =
+            sandbox::validate_path(&self.workspace_dir, &args.path).map_err(FileError::Io)?;
         let mut entries = tokio::fs::read_dir(&path)
             .await
             .map_err(|e| FileError::Io(e.to_string()))?;
 
         let mut result = Vec::new();
-        while let Some(entry) = entries.next_entry().await.map_err(|e| FileError::Io(e.to_string()))? {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| FileError::Io(e.to_string()))?
+        {
             result.push(entry.file_name().to_string_lossy().to_string());
         }
         Ok(result)

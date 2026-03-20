@@ -1,9 +1,9 @@
-use axon_cli::cli::{Cli, Commands};
 use axon_cli::agent::orchestrator::Orchestrator;
 use axon_cli::agent::tui;
+use axon_cli::cli::{Cli, Commands};
 use clap::Parser;
 use std::sync::Arc;
-use tracing::{info, Level};
+use tracing::{Level, info};
 use tracing_subscriber::FmtSubscriber;
 
 #[tokio::main]
