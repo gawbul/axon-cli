@@ -1,48 +1,101 @@
 use crate::agent::context::ProjectContext;
+use crate::agent::status::{StatusInfo, UsageHook};
 use crate::agent::tui::app::Action;
 use crate::tools::file::{ListDirectory, ReadFile, WriteFile};
 use crate::tools::shell::ExecuteCommand;
 use rig::agent::Agent;
-use rig::client::CompletionClient;
+use rig::client::{CompletionClient, Nothing};
 use rig::completion::Chat;
 use rig::completion::message::Message;
-use rig::providers::anthropic;
+use rig::providers::ollama;
+use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex as StdMutex};
 use tokio::sync::{Mutex, mpsc};
 
+const DEFAULT_OLLAMA_ENDPOINT: &str = "http://localhost:11434";
+const DEFAULT_OLLAMA_MODEL: &str = "llama3.1";
+
 pub struct Orchestrator {
-    agent: Agent<anthropic::completion::CompletionModel>,
+    agent: Agent<ollama::CompletionModel, UsageHook>,
     chat_history: Mutex<Vec<Message>>,
+    pub status: Arc<StdMutex<StatusInfo>>,
+}
+
+/// Query Ollama's /api/show endpoint to get model context window size.
+async fn query_context_window(endpoint: &str, model: &str) -> u64 {
+    #[derive(serde::Deserialize)]
+    struct ModelInfo {
+        #[serde(default)]
+        model_info: serde_json::Value,
+    }
+
+    let url = format!("{endpoint}/api/show");
+    let client = reqwest::Client::new();
+    let resp = client
+        .post(&url)
+        .json(&serde_json::json!({"name": model}))
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            if let Ok(info) = r.json::<ModelInfo>().await {
+                // Ollama returns context length in model_info under various keys
+                for key in [
+                    "llama.context_length",
+                    "context_length",
+                    "general.context_length",
+                ] {
+                    if let Some(v) = info.model_info.get(key).and_then(|v| v.as_u64()) {
+                        return v;
+                    }
+                }
+            }
+            0
+        }
+        _ => 0,
+    }
 }
 
 impl Orchestrator {
-    pub fn new() -> anyhow::Result<Self> {
+    pub async fn new(action_tx: mpsc::UnboundedSender<Action>) -> anyhow::Result<Self> {
         let settings = crate::config::Settings::load();
 
-        let model_name = settings
-            .model
-            .as_deref()
-            .unwrap_or("claude-sonnet-4-6")
-            .to_string();
+        let model_name = std::env::var("OLLAMA_MODEL")
+            .ok()
+            .or(settings.ollama_model)
+            .unwrap_or_else(|| DEFAULT_OLLAMA_MODEL.to_string());
+
+        let endpoint = std::env::var("OLLAMA_ENDPOINT")
+            .ok()
+            .or(settings.ollama_endpoint)
+            .or_else(|| std::env::var("OLLAMA_API_BASE_URL").ok())
+            .unwrap_or_else(|| DEFAULT_OLLAMA_ENDPOINT.to_string());
+
         let workspace_dir = settings
             .workspace_dir
             .as_deref()
             .map(PathBuf::from)
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
 
-        let api_key = std::env::var("ANTHROPIC_API_KEY")
-            .ok()
-            .or(settings.anthropic_api_key)
-            .ok_or_else(|| {
-                anyhow::anyhow!(
-                    "ANTHROPIC_API_KEY is not set. Please set it via:\n\
-                - Environment variable: ANTHROPIC_API_KEY\n\
-                - Local settings: .axon/settings.json\n\
-                - Global settings: ~/.axon/settings.json"
-                )
-            })?;
+        let context_window = query_context_window(&endpoint, &model_name).await;
 
-        let client = anthropic::Client::new(&api_key)?;
+        let status = Arc::new(StdMutex::new(StatusInfo::new(
+            model_name.clone(),
+            context_window,
+        )));
+
+        let hook = UsageHook {
+            status: status.clone(),
+            action_tx: Arc::new(action_tx),
+            approved_tools: Arc::new(StdMutex::new(HashSet::new())),
+        };
+
+        let client = ollama::Client::builder()
+            .api_key(Nothing)
+            .base_url(&endpoint)
+            .build()?;
 
         let context = ProjectContext::gather()?;
         let files_list = context.files.join("\n");
@@ -67,6 +120,7 @@ impl Orchestrator {
         let agent = client
             .agent(&model_name)
             .preamble(&preamble)
+            .hook(hook)
             .tool(ReadFile {
                 workspace_dir: workspace_dir.clone(),
             })
@@ -82,6 +136,7 @@ impl Orchestrator {
         Ok(Self {
             agent,
             chat_history: Mutex::new(Vec::new()),
+            status,
         })
     }
 
@@ -114,6 +169,18 @@ impl Orchestrator {
         }
 
         Ok(response)
+    }
+
+    pub fn statusline_fields(&self) -> Vec<String> {
+        let settings = crate::config::Settings::load();
+        settings.statusline.unwrap_or_else(|| {
+            vec![
+                "model".to_string(),
+                "context".to_string(),
+                "tokens".to_string(),
+                "tps".to_string(),
+            ]
+        })
     }
 }
 

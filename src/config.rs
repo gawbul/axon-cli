@@ -5,10 +5,14 @@ use std::path::PathBuf;
 
 #[derive(Debug, Serialize, Deserialize, Default)]
 pub struct Settings {
-    #[serde(rename = "ANTHROPIC_API_KEY")]
-    pub anthropic_api_key: Option<String>,
+    #[serde(rename = "OLLAMA_ENDPOINT")]
+    pub ollama_endpoint: Option<String>,
+    #[serde(rename = "OLLAMA_MODEL")]
+    pub ollama_model: Option<String>,
+    #[serde(rename = "WORKSPACE_DIR")]
     pub workspace_dir: Option<String>,
-    pub model: Option<String>,
+    #[serde(rename = "STATUSLINE")]
+    pub statusline: Option<Vec<String>>,
 }
 
 impl Settings {
@@ -20,13 +24,14 @@ impl Settings {
 
         // Merge settings: local takes precedence
         Self {
-            anthropic_api_key: local_settings
-                .anthropic_api_key
-                .or(global_settings.anthropic_api_key),
+            ollama_endpoint: local_settings
+                .ollama_endpoint
+                .or(global_settings.ollama_endpoint),
+            ollama_model: local_settings.ollama_model.or(global_settings.ollama_model),
             workspace_dir: local_settings
                 .workspace_dir
                 .or(global_settings.workspace_dir),
-            model: local_settings.model.or(global_settings.model),
+            statusline: local_settings.statusline.or(global_settings.statusline),
         }
     }
 

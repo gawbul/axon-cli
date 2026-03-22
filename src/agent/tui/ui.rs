@@ -1,4 +1,5 @@
-use crate::agent::tui::app::{App, MessageRole};
+use crate::agent::status::StatusInfo;
+use crate::agent::tui::app::{App, MessageRole, SlashCommand};
 use crate::agent::tui::markdown::{MdColors, markdown_to_lines};
 use ratatui::{
     Frame,
@@ -7,15 +8,16 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, Padding, Paragraph, Wrap},
 };
+use std::sync::{Arc, Mutex};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const MASCOT: &str = r#" ╭───────╮
- │ ◖ ▫ ◗ │
- │  ╰─╯  │
- ╰┬─────┬╯
-  │ ╱╲╱╲│
-  ╰─────╯"#;
+const MASCOT: &str = r#"  ▄▀█████▀▄
+  █ ◠   ◠ █
+  █  ╰─╯  █
+  ▀▄█████▄▀
+    ▐▓▓▓▌
+    ▀▀ ▀▀"#;
 
 struct Theme {
     bg: Color,
@@ -45,21 +47,50 @@ impl Theme {
     }
 }
 
-pub fn render(f: &mut Frame, app: &mut App) {
+pub fn render(
+    f: &mut Frame,
+    app: &mut App,
+    status: &Arc<Mutex<StatusInfo>>,
+    statusline_fields: &[String],
+) {
     let t = Theme::new();
 
     // Background fill
     let bg_block = Block::default().style(Style::default().bg(t.bg));
     f.render_widget(bg_block, f.area());
 
+    let has_approval = app.pending_approval.is_some();
+    let commands = app.matching_commands();
+    let show_commands = !commands.is_empty() && !has_approval;
+    let cmd_height = if show_commands {
+        (commands.len() as u16).min(10) + 2 // +2 for border
+    } else {
+        0
+    };
+
+    // Approval modal needs 6 lines (border + tool name + args + blank + options + border)
+    let input_height: u16 = if has_approval { 6 } else { 3 };
+
     let layout = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(1), // Header
-            Constraint::Min(1),    // Content (welcome or messages)
-            Constraint::Length(3), // Input
-            Constraint::Length(1), // Footer
-        ])
+        .constraints(if show_commands {
+            vec![
+                Constraint::Length(1),            // Header
+                Constraint::Min(1),               // Content
+                Constraint::Length(input_height), // Input or approval
+                Constraint::Length(cmd_height),   // Command list
+                Constraint::Length(1),            // Statusline
+                Constraint::Length(1),            // Footer
+            ]
+        } else {
+            vec![
+                Constraint::Length(1),            // Header
+                Constraint::Min(1),               // Content
+                Constraint::Length(input_height), // Input or approval
+                Constraint::Length(1),            // Statusline
+                Constraint::Length(1),            // Footer
+            ]
+        })
         .split(f.area());
 
     render_header(f, layout[0], &t);
@@ -70,8 +101,20 @@ pub fn render(f: &mut Frame, app: &mut App) {
         render_messages(f, app, layout[1], &t);
     }
 
-    render_input(f, app, layout[2], &t);
-    render_footer(f, app, layout[3], &t);
+    if has_approval {
+        render_approval(f, app, layout[2], &t);
+    } else {
+        render_input(f, app, layout[2], &t);
+    }
+
+    if show_commands {
+        render_command_list(f, layout[3], &t, &commands);
+        render_statusline(f, layout[4], &t, status, statusline_fields);
+        render_footer(f, app, layout[5], &t);
+    } else {
+        render_statusline(f, layout[3], &t, status, statusline_fields);
+        render_footer(f, app, layout[4], &t);
+    }
 }
 
 fn render_header(f: &mut Frame, area: Rect, t: &Theme) {
@@ -269,6 +312,166 @@ fn render_input(f: &mut Frame, app: &mut App, area: Rect, t: &Theme) {
     app.input
         .set_style(Style::default().bg(t.bg).fg(Color::Rgb(220, 220, 230)));
     f.render_widget(&app.input, area);
+}
+
+fn render_statusline(
+    f: &mut Frame,
+    area: Rect,
+    t: &Theme,
+    status: &Arc<Mutex<StatusInfo>>,
+    fields: &[String],
+) {
+    let info = status.lock().unwrap().clone();
+    let sep = Span::styled("  │  ", Style::default().fg(t.border));
+
+    let mut spans: Vec<Span> = vec![Span::raw(" ")];
+    let mut first = true;
+
+    for field in fields {
+        if !first {
+            spans.push(sep.clone());
+        }
+        first = false;
+
+        match field.as_str() {
+            "model" => {
+                spans.push(Span::styled("model: ", Style::default().fg(t.dim)));
+                spans.push(Span::styled(
+                    info.model.clone(),
+                    Style::default().fg(t.accent),
+                ));
+            }
+            "context" => {
+                let ctx_used = info.total_tokens;
+                let ctx_total = info.context_window;
+                spans.push(Span::styled("ctx: ", Style::default().fg(t.dim)));
+                if ctx_total > 0 {
+                    spans.push(Span::styled(
+                        format!("{ctx_used}/{ctx_total}"),
+                        Style::default().fg(t.fg),
+                    ));
+                } else {
+                    spans.push(Span::styled(
+                        format!("{ctx_used}"),
+                        Style::default().fg(t.fg),
+                    ));
+                }
+            }
+            "tokens" => {
+                spans.push(Span::styled("tokens: ", Style::default().fg(t.dim)));
+                spans.push(Span::styled(
+                    format!("{}↑ {}↓", info.input_tokens, info.output_tokens),
+                    Style::default().fg(t.fg),
+                ));
+            }
+            "tps" => {
+                spans.push(Span::styled("speed: ", Style::default().fg(t.dim)));
+                if info.tokens_per_second > 0.0 {
+                    spans.push(Span::styled(
+                        format!("{:.1} t/s", info.tokens_per_second),
+                        Style::default().fg(t.fg),
+                    ));
+                } else {
+                    spans.push(Span::styled("—", Style::default().fg(t.dim)));
+                }
+            }
+            _ => {
+                spans.push(Span::styled(
+                    format!("{field}: ?"),
+                    Style::default().fg(t.dim),
+                ));
+            }
+        }
+    }
+
+    let statusline = Paragraph::new(Line::from(spans)).style(Style::default().bg(t.bar_bg));
+    f.render_widget(statusline, area);
+}
+
+fn render_approval(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
+    let approval = match &app.pending_approval {
+        Some(a) => a,
+        None => return,
+    };
+
+    // Truncate args to fit in the box
+    let max_args_len = area.width.saturating_sub(6) as usize;
+    let args_display = if approval.args.len() > max_args_len {
+        format!("{}...", &approval.args[..max_args_len.saturating_sub(3)])
+    } else {
+        approval.args.clone()
+    };
+
+    let lines = vec![
+        Line::from(vec![
+            Span::styled("  ", Style::default()),
+            Span::styled(
+                &approval.tool_name,
+                Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
+            ),
+        ]),
+        Line::from(Span::styled(
+            format!("  {args_display}"),
+            Style::default().fg(t.dim),
+        )),
+        Line::from(""),
+        Line::from(vec![
+            Span::styled("  [", Style::default().fg(t.dim)),
+            Span::styled(
+                "y",
+                Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("] allow  [", Style::default().fg(t.dim)),
+            Span::styled(
+                "a",
+                Style::default().fg(t.agent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("] always  [", Style::default().fg(t.dim)),
+            Span::styled(
+                "n",
+                Style::default().fg(t.error).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("] deny", Style::default().fg(t.dim)),
+        ]),
+    ];
+
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(Color::Rgb(200, 160, 60)))
+        .title(Span::styled(
+            " Tool Call ",
+            Style::default()
+                .fg(Color::Rgb(200, 160, 60))
+                .add_modifier(Modifier::BOLD),
+        ))
+        .style(Style::default().bg(t.bg));
+
+    let paragraph = Paragraph::new(lines).block(block);
+    f.render_widget(paragraph, area);
+}
+
+fn render_command_list(f: &mut Frame, area: Rect, t: &Theme, commands: &[&SlashCommand]) {
+    let mut lines: Vec<Line> = Vec::new();
+
+    for cmd in commands.iter().take(10) {
+        lines.push(Line::from(vec![
+            Span::styled("  ", Style::default()),
+            Span::styled(
+                cmd.name,
+                Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("  ", Style::default()),
+            Span::styled(cmd.description, Style::default().fg(t.dim)),
+        ]));
+    }
+
+    let list = Paragraph::new(lines).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(t.border))
+            .style(Style::default().bg(t.bar_bg)),
+    );
+    f.render_widget(list, area);
 }
 
 fn render_footer(f: &mut Frame, app: &App, area: Rect, t: &Theme) {

@@ -1,8 +1,9 @@
 use axon_cli::agent::orchestrator::Orchestrator;
 use axon_cli::agent::tui;
+use axon_cli::agent::tui::app::Action;
 use axon_cli::cli::{Cli, Commands};
 use clap::Parser;
-use std::sync::Arc;
+use tokio::sync::mpsc;
 use tracing::{Level, info};
 use tracing_subscriber::FmtSubscriber;
 
@@ -28,7 +29,9 @@ async fn main() -> anyhow::Result<()> {
                 .finish();
             tracing::subscriber::set_global_default(subscriber)?;
 
-            let orchestrator = match Orchestrator::new() {
+            // Create a dummy channel for non-TUI mode (approvals auto-drain)
+            let (tx, _rx) = mpsc::unbounded_channel::<Action>();
+            let orchestrator = match Orchestrator::new(tx).await {
                 Ok(o) => o,
                 Err(e) => {
                     eprintln!("{}", e);
@@ -50,14 +53,7 @@ async fn main() -> anyhow::Result<()> {
                 .finish();
             tracing::subscriber::set_global_default(subscriber)?;
 
-            let orchestrator = match Orchestrator::new() {
-                Ok(o) => o,
-                Err(e) => {
-                    eprintln!("{}", e);
-                    std::process::exit(1);
-                }
-            };
-            tui::run(Arc::new(orchestrator)).await?;
+            tui::run().await?;
         }
     }
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Axon is an autonomous agentic workflow CLI tool for systems engineering, built in Rust. It uses the Anthropic Claude API (via the `rig-core` crate) to power an AI agent that can read/write files and execute shell commands. It features both a one-shot task runner and an interactive TUI chat interface built with `ratatui`. The agent maintains conversation history across messages using rig-core's `Chat` trait.
+Axon is an autonomous agentic workflow CLI tool for systems engineering, built in Rust. It uses a local Ollama LLM (via the `rig-core` crate) to power an AI agent that can read/write files and execute shell commands. It features both a one-shot task runner and an interactive TUI chat interface built with `ratatui`. The agent maintains conversation history across messages using rig-core's `Chat` trait.
 
 ## Build & Run Commands
 
@@ -64,28 +64,31 @@ mise run hk:validate     # Validate hk.pkl configuration
 
 Settings are loaded from JSON files with local taking precedence over global:
 
-1. `ANTHROPIC_API_KEY` environment variable
-2. `.axon/settings.json` (local, project-level)
-3. `~/.axon/settings.json` (global, user-level)
+1. `.axon/settings.json` (local, project-level)
+2. `~/.axon/settings.json` (global, user-level)
 
-Available settings keys:
+Environment variables take precedence over settings files.
 
-- `"ANTHROPIC_API_KEY"` — Anthropic API key
-- `"model"` — Model to use (defaults to `claude-sonnet-4-6`)
-- `"workspace_dir"` — Workspace root for tool sandboxing (defaults to current directory)
+Available settings keys / environment variables:
+
+- `"OLLAMA_ENDPOINT"` — Ollama API base URL (defaults to `http://localhost:11434`). Also falls back to `OLLAMA_API_BASE_URL` env var.
+- `"OLLAMA_MODEL"` — Model to use (defaults to `llama3.1`)
+- `"WORKSPACE_DIR"` — Workspace root for tool sandboxing (defaults to current directory)
+- `"STATUSLINE"` — Array of statusline fields to display (defaults to `["model", "context", "tokens", "tps"]`)
 
 ## Architecture
 
 - **`src/main.rs`** — Entry point. Parses CLI args, initializes tracing (file-based in TUI mode, stdout otherwise), dispatches to orchestrator or TUI.
 - **`src/lib.rs`** — Public module exports.
 - **`src/cli.rs`** — CLI argument definitions using `clap` derive. Three subcommands: `Init`, `Run`, `Chat` (default when no subcommand given).
-- **`src/config.rs`** — Settings loader with local/global config merge (local takes precedence). Supports `anthropic_api_key`, `workspace_dir`, and `model` fields.
-- **`src/agent/orchestrator.rs`** — Core agent setup. Creates a `rig` agent with Anthropic client, registers tools, builds a system preamble with project context. Uses `Chat` trait with `Mutex<Vec<Message>>` for conversation history. `run_task()` sends prompts and optionally streams status updates to the TUI via an `mpsc` channel.
+- **`src/config.rs`** — Settings loader with local/global config merge (local takes precedence). All JSON keys are uppercase. Supports `OLLAMA_ENDPOINT`, `OLLAMA_MODEL`, `WORKSPACE_DIR`, and `STATUSLINE` fields.
+- **`src/agent/orchestrator.rs`** — Core agent setup. Creates a `rig` agent with Ollama client, registers tools, builds a system preamble with project context. Queries Ollama `/api/show` for context window size. Uses `Chat` trait with `Mutex<Vec<Message>>` for conversation history. `run_task()` sends prompts and optionally streams status updates to the TUI via an `mpsc` channel.
+- **`src/agent/status.rs`** — `StatusInfo` (model, context window, token usage, tokens/sec) and `UsageHook` implementing `PromptHook` for tracking usage stats and tool call approval. Tool approval uses oneshot channels to communicate with the TUI.
 - **`src/agent/context.rs`** — Gathers project context (file list capped at 200 entries via `ignore` crate walker, OS info, working directory) injected into the agent preamble.
 - **`src/agent/tui/`** — Interactive terminal UI:
-  - `mod.rs` — Main event loop using `tokio::select!` over terminal events and action channel.
-  - `app.rs` — App state: message history, input textarea, scroll offset, welcome screen flag, actions enum.
-  - `ui.rs` — Rendering logic with `Theme` struct, welcome screen with mascot, markdown-aware message rendering, dark color scheme.
+  - `mod.rs` — Main event loop using `tokio::select!` over terminal events and action channel. Handles tool approval modal (y/a/n keys), slash command autocomplete (Tab), and standard input.
+  - `app.rs` — App state: message history, input textarea, scroll offset, welcome screen flag, pending tool approval, slash command definitions, actions enum including `ToolApproval` with oneshot response channel.
+  - `ui.rs` — Rendering logic with `Theme` struct, welcome screen with pixel-art mascot, markdown-aware message rendering, configurable statusline, slash command dropdown, tool approval modal, dark color scheme.
 - **`src/tools/`** — Agent tools implementing `rig::tool::Tool`:
   - `file.rs` — `ReadFile`, `WriteFile`, `ListDirectory` tools with workspace path sandboxing and async I/O (`tokio::fs`).
   - `shell.rs` — `ExecuteCommand` tool (runs shell commands via `tokio::process::Command`, scoped to workspace dir, with tracing).
@@ -93,8 +96,9 @@ Available settings keys:
 
 ## Key Dependencies
 
-- **`rig-core`** — LLM agent framework (tool registration, Chat trait, completion API)
+- **`rig-core`** — LLM agent framework (tool registration, Chat trait, completion API, PromptHook for usage tracking and tool approval)
 - **`ratatui` + `crossterm` + `tui-textarea`** — Terminal UI
+- **`reqwest`** — HTTP client for Ollama `/api/show` metadata queries
 - **`ignore`** — Gitignore-aware file walking for project context
 - **`clap`** (derive) — CLI parsing
 - **`tracing` + `tracing-appender`** — Logging (file-based in TUI mode)
