@@ -1,2 +1,3 @@
-# axon-cli
-An autonomous agentic workflow tool for systems engineering and development.
+# ctx-cli
+
+A blazingly fast terminal interface for orchestrating local AI workflows.
