@@ -53,12 +53,12 @@ axon run -t "List all Rust files in this project"
 
 Settings are loaded from JSON files, with local taking precedence over global. Environment variables take precedence over both.
 
-| Setting | Env Variable | Default | Description |
-| ------- | ----------- | ------- | ----------- |
-| `OLLAMA_ENDPOINT` | `OLLAMA_ENDPOINT` | `http://localhost:11434` | Ollama API base URL |
-| `OLLAMA_MODEL` | `OLLAMA_MODEL` | `llama3.1` | Model to use |
-| `WORKSPACE_DIR` | `WORKSPACE_DIR` | Current directory | Workspace root for tool sandboxing |
-| `STATUSLINE` | — | `["model", "context", "tokens", "tps"]` | Statusline fields to display |
+| Setting           | Env Variable      | Default                                 | Description                        |
+| ----------------- | ----------------- | --------------------------------------- | ---------------------------------- |
+| `OLLAMA_ENDPOINT` | `OLLAMA_ENDPOINT` | `http://localhost:11434`                | Ollama API base URL                |
+| `OLLAMA_MODEL`    | `OLLAMA_MODEL`    | `llama3.1`                              | Model to use                       |
+| `WORKSPACE_DIR`   | `WORKSPACE_DIR`   | Current directory                       | Workspace root for tool sandboxing |
+| `STATUSLINE`      | —                 | `["model", "context", "tokens", "tps"]` | Statusline fields to display       |
 
 Config file locations:
 
