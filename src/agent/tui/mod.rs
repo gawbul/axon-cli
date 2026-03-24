@@ -123,7 +123,7 @@ pub async fn run() -> anyhow::Result<()> {
                                                 app.messages.clear();
                                                 app.scroll_offset = 0;
                                                 app.input = tui_textarea::TextArea::default();
-                                                app.input.set_placeholder_text("Ask Axon anything...");
+                                                app.input.set_placeholder_text("Ask Ctx anything...");
                                             }
                                             "/help" => {
                                                 let help_text = app::SLASH_COMMANDS
@@ -133,12 +133,12 @@ pub async fn run() -> anyhow::Result<()> {
                                                     .join("\n");
                                                 app.push_message(MessageRole::System, help_text);
                                                 app.input = tui_textarea::TextArea::default();
-                                                app.input.set_placeholder_text("Ask Axon anything...");
+                                                app.input.set_placeholder_text("Ask Ctx anything...");
                                             }
                                             _ => {
                                                 tx.send(Action::SendMessage(content)).ok();
                                                 app.input = tui_textarea::TextArea::default();
-                                                app.input.set_placeholder_text("Ask Axon anything...");
+                                                app.input.set_placeholder_text("Ask Ctx anything...");
                                             }
                                         }
                                     }
@@ -147,7 +147,7 @@ pub async fn run() -> anyhow::Result<()> {
                                     let matches = app.matching_commands();
                                     if matches.len() == 1 {
                                         let mut new_input = tui_textarea::TextArea::default();
-                                        new_input.set_placeholder_text("Ask Axon anything...");
+                                        new_input.set_placeholder_text("Ask Ctx anything...");
                                         new_input.insert_str(matches[0].name);
                                         app.input = new_input;
                                     }

@@ -118,11 +118,11 @@ pub fn render(
 }
 
 fn render_header(f: &mut Frame, area: Rect, t: &Theme) {
-    let fill_width = (area.width as usize).saturating_sub(12 + VERSION.len()) / 2;
+    let fill_width = (area.width as usize).saturating_sub(11 + VERSION.len()) / 2;
     let header = Paragraph::new(Line::from(vec![
         Span::styled("─── ", Style::default().fg(t.dim)),
         Span::styled(
-            "Axon",
+            "Ctx",
             Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
         ),
         Span::styled(format!(" v{VERSION}"), Style::default().fg(t.dim)),
@@ -161,7 +161,7 @@ fn render_welcome(f: &mut Frame, area: Rect, t: &Theme) {
     left_lines.push(Line::from(vec![
         Span::styled("  Welcome to ", Style::default().fg(t.fg)),
         Span::styled(
-            "Axon",
+            "Ctx",
             Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
         ),
         Span::styled("!", Style::default().fg(t.fg)),
@@ -192,7 +192,7 @@ fn render_welcome(f: &mut Frame, area: Rect, t: &Theme) {
             Span::styled("Enter", Style::default().fg(t.accent)),
         ]),
         Line::from(Span::styled(
-            "  to start working with Axon.",
+            "  to start working with Ctx.",
             Style::default().fg(t.fg),
         )),
         Line::from(""),
@@ -248,7 +248,7 @@ fn render_messages(f: &mut Frame, app: &mut App, area: Rect, t: &Theme) {
                 lines.push(Line::from(vec![
                     Span::styled("● ", Style::default().fg(t.agent)),
                     Span::styled(
-                        "Axon",
+                        "Ctx",
                         Style::default().fg(t.agent).add_modifier(Modifier::BOLD),
                     ),
                 ]));

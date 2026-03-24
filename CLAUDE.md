@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Axon is an autonomous agentic workflow CLI tool for systems engineering, built in Rust. It uses a local Ollama LLM (via the `rig-core` crate) to power an AI agent that can read/write files and execute shell commands. It features both a one-shot task runner and an interactive TUI chat interface built with `ratatui`. The agent maintains conversation history across messages using rig-core's `Chat` trait.
+Ctx is an autonomous agentic workflow CLI tool for systems engineering, built in Rust. It uses a local Ollama LLM (via the `rig-core` crate) to power an AI agent that can read/write files and execute shell commands. It features both a one-shot task runner and an interactive TUI chat interface built with `ratatui`. The agent maintains conversation history across messages using rig-core's `Chat` trait.
 
 ## Build & Run Commands
 
@@ -41,7 +41,7 @@ cargo clippy             # Lint
 cargo fmt                # Format code
 ```
 
-The binary is named `axon` (configured in Cargo.toml `[[bin]]`).
+The binary is named `ctx` (configured in Cargo.toml `[[bin]]`).
 
 ## Pre-commit Hooks
 
@@ -64,8 +64,8 @@ mise run hk:validate     # Validate hk.pkl configuration
 
 Settings are loaded from JSON files with local taking precedence over global:
 
-1. `.axon/settings.json` (local, project-level)
-2. `~/.axon/settings.json` (global, user-level)
+1. `.ctx/settings.json` (local, project-level)
+2. `~/.ctx/settings.json` (global, user-level)
 
 Environment variables take precedence over settings files.
 

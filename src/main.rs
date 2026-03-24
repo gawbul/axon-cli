@@ -1,8 +1,8 @@
-use axon_cli::agent::orchestrator::Orchestrator;
-use axon_cli::agent::tui;
-use axon_cli::agent::tui::app::Action;
-use axon_cli::cli::{Cli, Commands};
 use clap::Parser;
+use ctx_cli::agent::orchestrator::Orchestrator;
+use ctx_cli::agent::tui;
+use ctx_cli::agent::tui::app::Action;
+use ctx_cli::cli::{Cli, Commands};
 use tokio::sync::mpsc;
 use tracing::{Level, info};
 use tracing_subscriber::FmtSubscriber;
@@ -19,7 +19,7 @@ async fn main() -> anyhow::Result<()> {
                 .finish();
             tracing::subscriber::set_global_default(subscriber)?;
 
-            info!("Initializing axon project...");
+            info!("Initializing ctx project...");
             // TODO: Implement init logic
         }
         Some(Commands::Run { task }) => {
@@ -43,9 +43,9 @@ async fn main() -> anyhow::Result<()> {
         }
         Some(Commands::Chat) | None => {
             // TUI mode: log to file to avoid corrupting terminal output
-            let log_dir = std::path::Path::new(".axon").join("logs");
-            std::fs::create_dir_all(&log_dir)?;
-            let file_appender = tracing_appender::rolling::daily(&log_dir, "axon.log");
+            let log_dir = std::path::Path::new(".ctx-logs");
+            std::fs::create_dir_all(log_dir)?;
+            let file_appender = tracing_appender::rolling::daily(log_dir, "ctx.log");
             let subscriber = FmtSubscriber::builder()
                 .with_max_level(Level::INFO)
                 .with_writer(file_appender)

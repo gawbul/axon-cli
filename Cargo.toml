@@ -1,10 +1,10 @@
 [package]
-name = "axon-cli"
+name = "ctx-cli"
 version = "0.1.0"
 edition = "2024"
 
 [[bin]]
-name = "axon"
+name = "ctx"
 path = "src/main.rs"
 
 [dependencies]

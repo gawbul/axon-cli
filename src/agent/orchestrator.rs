@@ -105,7 +105,7 @@ impl Orchestrator {
             String::new()
         };
         let preamble = format!(
-            "You are Axon, an autonomous agentic workflow tool for systems engineering and development.\n\
+            "You are Ctx, an autonomous agentic workflow tool for systems engineering and development.\n\
             Current Context:\n\
             - OS: {}\n\
             - Architecture: {}\n\
@@ -146,7 +146,7 @@ impl Orchestrator {
         tx: Option<mpsc::UnboundedSender<Action>>,
     ) -> anyhow::Result<String> {
         if let Some(ref tx) = tx {
-            tx.send(Action::SetStatus("Axon is thinking...".to_string()))
+            tx.send(Action::SetStatus("Ctx is thinking...".to_string()))
                 .ok();
         }
 

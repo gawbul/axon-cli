@@ -1,8 +1,8 @@
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "axon")]
-#[command(about = "Axon: An autonomous agentic workflow tool for systems engineering", long_about = None)]
+#[command(name = "ctx")]
+#[command(about = "Ctx: An autonomous agentic workflow tool for systems engineering", long_about = None)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Commands>,
@@ -10,7 +10,7 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
-    /// Initialize a new axon project or environment
+    /// Initialize a new ctx project or environment
     Init,
     /// Run an autonomous task once
     Run {

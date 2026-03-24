@@ -56,7 +56,7 @@ pub const SLASH_COMMANDS: &[SlashCommand] = &[
     },
     SlashCommand {
         name: "/exit",
-        description: "Exit Axon",
+        description: "Exit Ctx",
     },
     SlashCommand {
         name: "/help",
@@ -64,7 +64,7 @@ pub const SLASH_COMMANDS: &[SlashCommand] = &[
     },
     SlashCommand {
         name: "/quit",
-        description: "Exit Axon",
+        description: "Exit Ctx",
     },
 ];
 
@@ -88,7 +88,7 @@ impl App {
     pub fn new() -> Self {
         let mut input = TextArea::default();
         input.set_cursor_line_style(Style::default());
-        input.set_placeholder_text("Ask Axon anything...");
+        input.set_placeholder_text("Ask Ctx anything...");
 
         Self {
             messages: Vec::new(),

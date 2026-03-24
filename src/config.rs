@@ -46,10 +46,10 @@ impl Settings {
     }
 
     fn global_config_path() -> Option<PathBuf> {
-        UserDirs::new().map(|dirs| dirs.home_dir().join(".axon").join("settings.json"))
+        UserDirs::new().map(|dirs| dirs.home_dir().join(".ctx").join("settings.json"))
     }
 
     fn local_config_path() -> Option<PathBuf> {
-        Some(PathBuf::from(".axon").join("settings.json"))
+        Some(PathBuf::from(".ctx").join("settings.json"))
     }
 }

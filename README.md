@@ -1,6 +1,6 @@
-# axon-cli
+# ctx-cli
 
-An autonomous agentic workflow CLI tool for systems engineering, powered by a local [Ollama](https://ollama.com/) LLM. Axon features an AI agent that can read/write files and execute shell commands, with both a one-shot task runner and an interactive TUI chat interface.
+An autonomous agentic workflow CLI tool for systems engineering, powered by a local [Ollama](https://ollama.com/) LLM. Ctx features an AI agent that can read/write files and execute shell commands, with both a one-shot task runner and an interactive TUI chat interface.
 
 ## Features
 
@@ -23,11 +23,11 @@ An autonomous agentic workflow CLI tool for systems engineering, powered by a lo
 
 ```bash
 # Clone and build
-git clone https://github.com/gawbul/axon-cli.git
-cd axon-cli
+git clone https://github.com/gawbul/ctx-cli.git
+cd ctx-cli
 cargo build --release
 
-# The binary is at target/release/axon
+# The binary is at target/release/ctx
 ```
 
 If you use [mise](https://mise.jdx.dev/):
@@ -40,13 +40,13 @@ mise run build:release
 
 ```bash
 # Launch interactive TUI chat (default)
-axon
+ctx
 
 # Explicit chat mode
-axon chat
+ctx chat
 
 # Run a one-shot task
-axon run -t "List all Rust files in this project"
+ctx run -t "List all Rust files in this project"
 ```
 
 ## Configuration
@@ -62,10 +62,10 @@ Settings are loaded from JSON files, with local taking precedence over global. E
 
 Config file locations:
 
-- **Local** (project): `.axon/settings.json`
-- **Global** (user): `~/.axon/settings.json`
+- **Local** (project): `.ctx/settings.json`
+- **Global** (user): `~/.ctx/settings.json`
 
-Example `.axon/settings.json`:
+Example `.ctx/settings.json`:
 
 ```json
 {
