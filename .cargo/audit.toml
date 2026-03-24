@@ -1,0 +1,11 @@
+# Audit configuration for cargo-audit
+# These are transitive dependency vulnerabilities we cannot fix without upstream updates
+
+[advisories]
+ignore = [
+    # aws-lc-sys 0.38.0 via rig-core -> reqwest -> rustls chain
+    # Waiting on rig-core to update its dependency tree
+    "RUSTSEC-2026-0044", # AWS-LC X.509 Name Constraints Bypass
+    "RUSTSEC-2026-0048", # CRL Distribution Point Scope Check Logic Error
+    "RUSTSEC-2026-0049", # rustls-webpki CRL Distribution Point matching logic
+]

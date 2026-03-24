@@ -1,0 +1,141 @@
+amends "package://github.com/jdx/hk/releases/download/v1.38.0/hk@1.38.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v1.38.0/hk@1.38.0#/Builtins.pkl"
+
+fail_fast = true
+
+// ── Shared step definitions ─────────────────────────────────────────
+
+local linters = new Mapping<String, Step> {
+  // ── Rust ────────────────────────────────────────────────────────
+  ["cargo-fmt"] = (Builtins.cargo_fmt) {}
+
+  ["cargo-clippy"] = (Builtins.cargo_clippy) {}
+
+  ["cargo-check"] = (Builtins.cargo_check) {}
+
+  ["cargo-test"] {
+    glob = List("*.rs", "Cargo.toml", "Cargo.lock")
+    check = "cargo test"
+    depends = List("cargo-check")
+  }
+
+  ["cargo-audit"] {
+    glob = List("Cargo.toml", "Cargo.lock")
+    check = "cargo audit"
+  }
+
+  ["cargo-machete"] {
+    glob = List("Cargo.toml", "Cargo.lock", "*.rs")
+    check = "cargo machete"
+  }
+
+  // ── File hygiene ────────────────────────────────────────────────
+  ["trailing-whitespace"] = Builtins.trailing_whitespace
+
+  ["newlines"] = Builtins.newlines
+
+  ["check-merge-conflict"] = Builtins.check_merge_conflict
+
+  ["detect-private-key"] = Builtins.detect_private_key
+
+  ["check-added-large-files"] = Builtins.check_added_large_files
+
+  // ── Config file formatting ──────────────────────────────────────
+  ["taplo"] = (Builtins.taplo) {}
+
+  // ── Markdown ────────────────────────────────────────────────────
+  ["markdown-lint"] {
+    glob = List("**/*.md", "**/*.markdown")
+    check = "mise x -- markdownlint-cli2 {{files}}"
+    fix = "mise x -- markdownlint-cli2 --fix {{files}}"
+  }
+
+  // ── Shell ───────────────────────────────────────────────────────
+  ["shellcheck"] = (Builtins.shellcheck) {}
+
+  ["shfmt"] = (Builtins.shfmt) {}
+
+  // ── Git hygiene (safe in all contexts) ──────────────────────────
+  ["no-commit-to-branch"] = Builtins.no_commit_to_branch
+}
+
+// ── Hook definitions ────────────────────────────────────────────────
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      // Fast checks first
+      ["hygiene"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["trailing-whitespace"] = linters["trailing-whitespace"]
+          ["newlines"] = linters["newlines"]
+          ["check-merge-conflict"] = linters["check-merge-conflict"]
+          ["detect-private-key"] = linters["detect-private-key"]
+          ["check-added-large-files"] = linters["check-added-large-files"]
+          ["no-commit-to-branch"] = linters["no-commit-to-branch"]
+        }
+      }
+      // Formatting
+      ["format"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["cargo-fmt"] = linters["cargo-fmt"]
+          ["taplo"] = linters["taplo"]
+          ["shfmt"] = linters["shfmt"]
+        }
+      }
+      // Linting
+      ["lint"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["cargo-clippy"] = linters["cargo-clippy"]
+          ["shellcheck"] = linters["shellcheck"]
+          ["markdown-lint"] = linters["markdown-lint"]
+        }
+      }
+    }
+  }
+
+  ["pre-push"] {
+    steps {
+      ["build"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["cargo-check"] = linters["cargo-check"]
+        }
+      }
+      ["test"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["cargo-test"] = linters["cargo-test"]
+        }
+      }
+      ["security"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["cargo-audit"] = linters["cargo-audit"]
+          ["detect-private-key"] = linters["detect-private-key"]
+          ["cargo-machete"] = linters["cargo-machete"]
+        }
+      }
+    }
+  }
+
+  ["commit-msg"] {
+    steps {
+      ["conventional"] = new Group {
+        steps = new Mapping<String, Step> {
+          ["check-conventional-commit"] = Builtins.check_conventional_commit
+        }
+      }
+    }
+  }
+
+  // Manual: `hk run fix` to auto-fix everything
+  ["fix"] {
+    fix = true
+    steps = linters
+  }
+
+  // Manual: `hk run check` for full lint pass
+  ["check"] {
+    steps = linters
+  }
+}

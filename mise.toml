@@ -1,0 +1,110 @@
+[tools]
+rust = "1.92.0"
+cargo-binstall = "latest"
+hk = "latest"
+pkl = "latest"
+taplo = "latest"
+markdownlint-cli2 = "latest"
+
+[tools."cargo:cargo-nextest"]
+version = "latest"
+
+[tools."cargo:cargo-audit"]
+version = "latest"
+
+[tools."cargo:cargo-deny"]
+version = "latest"
+
+[tools."cargo:cargo-machete"]
+version = "latest"
+
+# ── Build ────────────────────────────────────────────────────────────
+
+[tasks.build]
+description = "Build the project in debug mode"
+run = "cargo build"
+
+[tasks."build:release"]
+description = "Build the project in release mode"
+run = "cargo build --release"
+
+# ── Test ─────────────────────────────────────────────────────────────
+
+[tasks.test]
+description = "Run tests with nextest"
+run = "cargo nextest run"
+
+[tasks."test:cargo"]
+description = "Run tests with cargo test (includes doc-tests)"
+run = "cargo test"
+
+# ── Lint & Format ────────────────────────────────────────────────────
+
+[tasks.lint]
+description = "Run clippy with warnings as errors"
+run = "cargo clippy -- -D warnings"
+
+[tasks.fmt]
+description = "Format code with rustfmt"
+run = "cargo fmt"
+
+[tasks."fmt:check"]
+description = "Check formatting without modifying files"
+run = "cargo fmt -- --check"
+
+# ── Security & Dependencies ──────────────────────────────────────────
+
+[tasks.audit]
+description = "Audit dependencies for known vulnerabilities"
+run = "cargo audit"
+
+[tasks.deny]
+description = "Check dependencies against policy (licenses, advisories)"
+run = "cargo deny check"
+
+[tasks.machete]
+description = "Find unused dependencies"
+run = "cargo machete"
+
+# ── Run ──────────────────────────────────────────────────────────────
+
+[tasks.run]
+description = "Run the interactive TUI chat"
+run = "cargo run"
+
+[tasks."run:task"]
+description = "Run a one-shot task"
+usage = 'arg "prompt" help="The task prompt to execute"'
+run = 'cargo run -- run -t "{{arg(name="prompt")}}"'
+
+# ── Hooks (hk) ──────────────────────────────────────────────────────
+
+[tasks."hk:check"]
+description = "Run all hk linter checks"
+run = "hk check"
+
+[tasks."hk:fix"]
+description = "Auto-fix all fixable issues via hk"
+run = "hk fix"
+
+[tasks."hk:install"]
+description = "Install git hooks via hk"
+run = "hk install"
+
+[tasks."hk:validate"]
+description = "Validate hk.pkl configuration"
+run = "hk validate"
+
+# ── CI / Combined ───────────────────────────────────────────────────
+
+[tasks.check]
+description = "Run all checks (fmt, lint, test, audit, hk)"
+depends = ["fmt:check", "lint", "test", "audit", "hk:check"]
+
+[tasks.fix]
+description = "Auto-fix all (fmt + hk fix)"
+depends = ["fmt", "hk:fix"]
+
+[tasks.clean]
+description = "Remove build artifacts"
+run = "cargo clean"
